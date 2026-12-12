@@ -181,18 +181,19 @@ git -C mihomo fetch --depth 1 origin Meta && git -C mihomo reset --hard FETCH_HE
 构建时按名单直接删，不参与 diff —— 所以上游改动、甚至重命名被裁掉的文件都不会造成冲突。
 上游新增了要裁的协议文件时，往名单里加一行即可。
 
-只有 `patches/clientonly.patch`（改 10 个文件）需要跟上上游。套不上时：
+只有 `patches/clientonly.patch`（改 8 个源码文件）需要跟上上游。套不上时：
 
 ```bash
 cd mihomo
 git apply --reject ../patches/clientonly.patch   # 看 .rej 逐个并入
-# 改完后只导出这 10 个文件的改动，别把删除也算进补丁
+# 改完后只导出这 8 个源码文件的改动，别把删除或模块依赖算进补丁
 git diff HEAD -- adapter/parser.go component/generator/cmd.go config/config.go \
-  go.mod go.sum hub/executor/executor.go hub/route/configs.go \
+  hub/executor/executor.go hub/route/configs.go \
   listener/listener.go listener/parse.go listener/sing_tun/server.go > ../patches/clientonly.patch
 ```
 
-`go.mod` / `go.sum` 不用手改：裁剪后跑一次 `go mod tidy`，再把它算进上面的补丁。
+`go.mod` / `go.sum` 不进入补丁：`build.sh` 在裁剪并替换 TUN stub 后自动运行
+`go mod tidy`，使用当前上游的依赖版本生成模块清单，避免上游升级依赖时产生补丁冲突。
 `router-gc.patch` 只动 `main.go`，上游很少改这个文件，通常不用重新生成。
 
 ## 目录
@@ -202,7 +203,7 @@ git diff HEAD -- adapter/parser.go component/generator/cmd.go config/config.go \
 build.sh                    # 一键构建（aarch64 / armv7，默认 + 低内存）
 deploy.sh                   # 一键部署（ssh，自动识别 aarch64/armv7，支持密钥/密码）
 patches/trim-list.txt       # 裁剪名单：删 28 个目录 + 74 个文件（服务端和用不上的协议）
-patches/clientonly.patch    # 裁剪：改 10 个文件（协议表、inbound、go.mod 等）
+patches/clientonly.patch    # 裁剪：改 8 个源码文件（协议表、inbound 等）
 patches/router-gc.patch     # main.go：GOGC=20 烘焙
 mihomo/                     # 上游源码（构建时克隆，已 gitignore）
 out/                        # 产物（已 gitignore）
