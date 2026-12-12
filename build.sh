@@ -192,6 +192,11 @@ if [ -n "$GOARM_V" ]; then
   export GOARM="$GOARM_V"
 fi
 
+# 依赖清单跟随当前上游源码生成，避免版本更新后 go.mod/go.sum 补丁冲突。
+# 必须在裁剪和 TUN stub 替换后执行，否则会把已移除的依赖保留下来。
+echo "==> 整理裁剪后的模块依赖"
+"$GO_BIN" mod tidy
+
 echo "==> 编译 $OUT_NAME（$VER）"
 "$GO_BIN" build -tags "$TAGS" -trimpath \
   -ldflags "-s -w -buildid= -X github.com/metacubex/mihomo/constant.Version=$VER" \
